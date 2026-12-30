@@ -77,6 +77,17 @@ class TransactionRepositoryTest(unittest.TestCase):
         )
         self.assertIn("점심", self.path.read_text(encoding="utf-8"))
 
+    def test_add_starts_new_line_when_file_lacks_trailing_newline(self) -> None:
+        first = make_transaction("TX-000001")
+        second = make_transaction("TX-000002")
+        self.repository.add(first)
+        self.path.write_bytes(self.path.read_bytes().rstrip(b"\n"))
+
+        self.repository.add(second)
+
+        self.assertEqual(list(self.repository.iter_all()), [first, second])
+        self.assertEqual(self.path.read_bytes().count(b"\n"), 2)
+
     def test_iter_reverse_streams_latest_first_across_long_utf8_line(self) -> None:
         first = make_transaction("TX-000001", memo="가" * 9000)
         second = make_transaction("TX-000002", memo="저녁")
@@ -181,6 +192,13 @@ class CategoryRepositoryTest(unittest.TestCase):
             len(self.path.read_text(encoding="utf-8").splitlines()),
             2,
         )
+
+    def test_add_starts_new_line_when_file_lacks_trailing_newline(self) -> None:
+        self.path.write_text('{"name": "food"}', encoding="utf-8")
+
+        self.repository.add("rent")
+
+        self.assertEqual(list(self.repository.iter_all()), ["food", "rent"])
 
     def test_iter_all_reports_invalid_category_line(self) -> None:
         self.path.write_text('{"name": 1}\n', encoding="utf-8")

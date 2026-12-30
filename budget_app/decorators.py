@@ -25,6 +25,9 @@ def handle_cli_errors[**P](function: Callable[P, int]) -> Callable[P, int]:
         except ValueError as error:
             print(f"[입력 오류] {error}", file=sys.stderr)
             print("[힌트] 입력 형식과 허용 범위를 확인해 주세요.", file=sys.stderr)
+        except OverflowError:
+            print("[입력 오류] 처리할 수 있는 숫자 범위를 넘었습니다.", file=sys.stderr)
+            print("[힌트] 더 작은 숫자를 입력해 주세요.", file=sys.stderr)
         except OSError as error:
             filename = error.filename or "데이터 경로"
             print(f"[파일 오류] {filename}: {error.strerror or error}", file=sys.stderr)

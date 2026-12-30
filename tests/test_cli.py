@@ -33,7 +33,7 @@ class CliTest(unittest.TestCase):
             patch.object(
                 sys,
                 "argv",
-                ["budget_app", "-data-dir", str(self.data_directory), *arguments],
+                ["budget_app", "--data-dir", str(self.data_directory), *arguments],
             ),
             patch("builtins.input", side_effect=inputs or []),
             redirect_stdout(stdout),
@@ -64,25 +64,25 @@ class CliTest(unittest.TestCase):
 
         exit_code, stdout, stderr = self.run_cli(
             "update",
-            "-id",
+            "--id",
             "TX-000001",
-            "-amount",
+            "--amount",
             "15000",
-            "-memo",
+            "--memo",
             "저녁",
         )
         self.assertEqual(exit_code, 0)
         self.assertIn("[수정 완료] id=TX-000001", stdout)
         self.assertEqual(stderr, "")
 
-        exit_code, stdout, stderr = self.run_cli("list", "-limit", "1")
+        exit_code, stdout, stderr = self.run_cli("list", "--limit", "1")
         self.assertEqual(exit_code, 0)
         self.assertIn("id=TX-000001", stdout)
         self.assertIn("amount=15000", stdout)
         self.assertIn("memo=저녁", stdout)
         self.assertEqual(stderr, "")
 
-        exit_code, stdout, stderr = self.run_cli("delete", "-id", "TX-000001")
+        exit_code, stdout, stderr = self.run_cli("delete", "--id", "TX-000001")
         self.assertEqual(exit_code, 0)
         self.assertIn("[삭제 완료] id=TX-000001", stdout)
         self.assertEqual(stderr, "")
@@ -196,12 +196,12 @@ class CliTest(unittest.TestCase):
 
     def test_update_and_delete_missing_id_return_error(self) -> None:
         exit_code, _, stderr = self.run_cli(
-            "update", "-id", "TX-999999", "-amount", "15000"
+            "update", "--id", "TX-999999", "--amount", "15000"
         )
         self.assertEqual(exit_code, 1)
         self.assertIn("존재하지 않는 ID", stderr)
 
-        exit_code, _, stderr = self.run_cli("delete", "-id", "TX-999999")
+        exit_code, _, stderr = self.run_cli("delete", "--id", "TX-999999")
         self.assertEqual(exit_code, 1)
         self.assertIn("존재하지 않는 ID", stderr)
 
@@ -244,9 +244,10 @@ class CliTest(unittest.TestCase):
 
     def test_help_and_argument_error_do_not_initialize_data_files(self) -> None:
         for arguments, expected_code in (
-            (("-help",), 0),
-            (("list", "-help"), 0),
-            (("list", "-unknown"), 2),
+            (("--help",), 0),
+            (("list", "--help"), 0),
+            (("list", "--unknown"), 2),
+            (("list", "-limit", "3"), 2),
         ):
             with self.subTest(arguments=arguments):
                 exit_code, _, _ = self.run_cli(*arguments)
@@ -275,19 +276,19 @@ class CliTest(unittest.TestCase):
             "budget",
         ):
             with self.subTest(command=command):
-                exit_code, stdout, stderr = self.run_cli(command, "-help")
+                exit_code, stdout, stderr = self.run_cli(command, "--help")
                 self.assertEqual(exit_code, 0)
                 self.assertIn("usage:", stdout)
                 self.assertEqual(stderr, "")
 
         for command in ("add", "list", "remove"):
             with self.subTest(category_command=command):
-                exit_code, stdout, stderr = self.run_cli("category", command, "-help")
+                exit_code, stdout, stderr = self.run_cli("category", command, "--help")
                 self.assertEqual(exit_code, 0)
                 self.assertIn("usage:", stdout)
                 self.assertEqual(stderr, "")
 
-        exit_code, stdout, stderr = self.run_cli("budget", "set", "-help")
+        exit_code, stdout, stderr = self.run_cli("budget", "set", "--help")
         self.assertEqual(exit_code, 0)
         self.assertIn("usage:", stdout)
         self.assertEqual(stderr, "")
@@ -318,15 +319,22 @@ class CliTest(unittest.TestCase):
     def test_invalid_limit_returns_hint_and_nonzero_exit_code(self) -> None:
         for value in ("0", "-1"):
             with self.subTest(value=value):
-                exit_code, _, stderr = self.run_cli("list", "-limit", value)
+                exit_code, _, stderr = self.run_cli("list", "--limit", value)
                 self.assertEqual(exit_code, 1)
                 self.assertIn("[입력 오류]", stderr)
                 self.assertIn("[힌트]", stderr)
 
-        exit_code, _, stderr = self.run_cli("list", "-limit", "abc")
+        exit_code, _, stderr = self.run_cli("list", "--limit", "abc")
         self.assertEqual(exit_code, 2)
         self.assertIn("[인자 오류]", stderr)
-        self.assertIn("-help", stderr)
+        self.assertIn("--help", stderr)
+
+    def test_too_large_limit_returns_hint_instead_of_traceback(self) -> None:
+        exit_code, _, stderr = self.run_cli("list", "--limit", "9" * 20)
+
+        self.assertEqual(exit_code, 1)
+        self.assertIn("[입력 오류]", stderr)
+        self.assertIn("[힌트]", stderr)
 
     def test_corrupt_jsonl_reports_path_and_line_without_traceback(self) -> None:
         self.data_directory.mkdir()
@@ -391,17 +399,17 @@ class CliTest(unittest.TestCase):
 
         exit_code, stdout, stderr = self.run_cli(
             "search",
-            "-from",
+            "--from",
             "2026-09-01",
-            "-to",
+            "--to",
             "2026-09-30",
-            "-category",
+            "--category",
             "food",
-            "-type",
+            "--type",
             "expense",
-            "-q",
+            "--q",
             "점심",
-            "-tag",
+            "--tag",
             "meal",
         )
 
@@ -412,13 +420,13 @@ class CliTest(unittest.TestCase):
 
     def test_search_validates_range_and_prints_empty_result(self) -> None:
         exit_code, stdout, stderr = self.run_cli(
-            "search", "-from", "2026-10-01", "-to", "2026-09-01"
+            "search", "--from", "2026-10-01", "--to", "2026-09-01"
         )
         self.assertEqual(exit_code, 1)
         self.assertEqual(stdout, "")
         self.assertIn("시작일", stderr)
 
-        exit_code, stdout, stderr = self.run_cli("search", "-q", "없음")
+        exit_code, stdout, stderr = self.run_cli("search", "--q", "없음")
         self.assertEqual(exit_code, 0)
         self.assertEqual(stdout, "검색 결과 없음\n")
         self.assertEqual(stderr, "")
@@ -434,7 +442,7 @@ class CliTest(unittest.TestCase):
             repository.add(transaction)
 
         exit_code, stdout, stderr = self.run_cli(
-            "summary", "-month", "2026-09", "-top", "2"
+            "summary", "--month", "2026-09", "--top", "2"
         )
 
         self.assertEqual(exit_code, 0)
@@ -445,7 +453,7 @@ class CliTest(unittest.TestCase):
         self.assertLess(stdout.index("food 3000원"), stdout.index("rent 3000원"))
 
     def test_summary_handles_empty_month_and_invalid_options(self) -> None:
-        exit_code, stdout, stderr = self.run_cli("summary", "-month", "2026-09")
+        exit_code, stdout, stderr = self.run_cli("summary", "--month", "2026-09")
         self.assertEqual(exit_code, 0)
         self.assertIn("데이터 없음", stdout)
         self.assertIn("총 수입: 0원", stdout)
@@ -453,8 +461,8 @@ class CliTest(unittest.TestCase):
         self.assertEqual(stderr, "")
 
         for arguments in (
-            ("summary", "-month", "2026-13"),
-            ("summary", "-month", "2026-09", "-top", "0"),
+            ("summary", "--month", "2026-13"),
+            ("summary", "--month", "2026-09", "--top", "0"),
         ):
             exit_code, _, stderr = self.run_cli(*arguments)
             self.assertEqual(exit_code, 1)
@@ -462,7 +470,7 @@ class CliTest(unittest.TestCase):
 
     def test_budget_set_persists_and_summary_shows_usage_and_warning(self) -> None:
         exit_code, stdout, stderr = self.run_cli(
-            "budget", "set", "-month", "2026-09", "-amount", "1000"
+            "budget", "set", "--month", "2026-09", "--amount", "1000"
         )
         self.assertEqual(exit_code, 0)
         self.assertIn("2026-09 예산 1000원", stdout)
@@ -471,7 +479,7 @@ class CliTest(unittest.TestCase):
         TransactionRepository(self.path).add(
             Transaction("TX-000001", "expense", date(2026, 9, 1), 1001, "food")
         )
-        exit_code, stdout, stderr = self.run_cli("summary", "-month", "2026-09")
+        exit_code, stdout, stderr = self.run_cli("summary", "--month", "2026-09")
         self.assertEqual(exit_code, 0)
         self.assertIn("예산: 1000원 (사용률 100.1%)", stdout)
         self.assertIn("예산 초과", stdout)
@@ -480,21 +488,35 @@ class CliTest(unittest.TestCase):
     def test_budget_equal_expense_has_no_warning_and_invalid_amount_is_rejected(
         self,
     ) -> None:
-        self.run_cli("budget", "set", "-month", "2026-09", "-amount", "1000")
+        self.run_cli("budget", "set", "--month", "2026-09", "--amount", "1000")
         TransactionRepository(self.path).add(
             Transaction("TX-000001", "expense", date(2026, 9, 1), 1000, "food")
         )
-        exit_code, stdout, stderr = self.run_cli("summary", "-month", "2026-09")
+        exit_code, stdout, stderr = self.run_cli("summary", "--month", "2026-09")
         self.assertEqual(exit_code, 0)
         self.assertIn("사용률 100.0%", stdout)
         self.assertNotIn("예산 초과", stdout)
         self.assertEqual(stderr, "")
 
         exit_code, _, stderr = self.run_cli(
-            "budget", "set", "-month", "2026-09", "-amount", "0"
+            "budget", "set", "--month", "2026-09", "--amount", "0"
         )
         self.assertEqual(exit_code, 1)
         self.assertIn("[힌트]", stderr)
+
+    def test_summary_shows_usage_for_amount_beyond_float_range(self) -> None:
+        self.run_cli("budget", "set", "--month", "2026-09", "--amount", "1")
+        amount = 10**400
+        TransactionRepository(self.path).add(
+            Transaction("TX-000001", "expense", date(2026, 9, 1), amount, "food")
+        )
+
+        exit_code, stdout, stderr = self.run_cli("summary", "--month", "2026-09")
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn(f"사용률 {amount * 100}.0%", stdout)
+        self.assertIn("예산 초과", stdout)
+        self.assertEqual(stderr, "")
 
     def test_import_and_export_commands_report_counts(self) -> None:
         self.data_directory.mkdir()
@@ -506,14 +528,14 @@ class CliTest(unittest.TestCase):
             encoding="utf-8",
         )
 
-        exit_code, stdout, stderr = self.run_cli("import", "-from", str(source))
+        exit_code, stdout, stderr = self.run_cli("import", "--from", str(source))
         self.assertEqual(exit_code, 0)
         self.assertIn("imported=1, skipped=0", stdout)
         self.assertEqual(stderr, "")
 
         destination = Path(self.temp_directory.name) / "output.csv"
         exit_code, stdout, stderr = self.run_cli(
-            "export", "-out", str(destination), "-month", "2026-09"
+            "export", "--out", str(destination), "--month", "2026-09"
         )
         self.assertEqual(exit_code, 0)
         self.assertIn("exported=1", stdout)
@@ -523,27 +545,27 @@ class CliTest(unittest.TestCase):
     def test_export_requires_exactly_one_complete_date_selector(self) -> None:
         destination = Path(self.temp_directory.name) / "output.csv"
         cases = (
-            ("export", "-out", str(destination)),
+            ("export", "--out", str(destination)),
             (
                 "export",
-                "-out",
+                "--out",
                 str(destination),
-                "-month",
+                "--month",
                 "2026-09",
-                "-from",
+                "--from",
                 "2026-09-01",
-                "-to",
+                "--to",
                 "2026-09-30",
             ),
-            ("export", "-out", str(destination), "-from", "2026-09-01"),
-            ("export", "-out", str(destination), "-month", "2026-13"),
+            ("export", "--out", str(destination), "--from", "2026-09-01"),
+            ("export", "--out", str(destination), "--month", "2026-13"),
             (
                 "export",
-                "-out",
+                "--out",
                 str(destination),
-                "-from",
+                "--from",
                 "2026-09-30",
-                "-to",
+                "--to",
                 "2026-09-01",
             ),
         )
