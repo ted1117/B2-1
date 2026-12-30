@@ -6,14 +6,14 @@
 프로젝트 루트에서 Python 모듈로 실행합니다.
 
 ```zsh
-python -m budget_app -help
+python -m budget_app --help
 ```
 
-옵션은 과제 제약사항에 따라 단일 하이픈을 사용합니다. 기본 데이터 폴더는
-`./data`이며, 다른 폴더를 사용하려면 하위 명령 앞에 `-data-dir`을 지정합니다.
+옵션은 리눅스 표준에 따라 `--`로 표기합니다. 기본 데이터 폴더는
+`./data`이며, 다른 폴더를 사용하려면 하위 명령 앞에 `--data-dir`을 지정합니다.
 
 ```zsh
-python -m budget_app -data-dir ./my-data list -limit 10
+python -m budget_app --data-dir ./my-data list --limit 10
 ```
 
 초기 카테고리는 자동 생성하지 않으므로 처음 사용할 때 카테고리를 먼저
@@ -67,32 +67,32 @@ python -m budget_app add
 
 ```zsh
 python -m budget_app list
-python -m budget_app list -limit 3
+python -m budget_app list --limit 3
 ```
 
 기간, 카테고리, 타입, 메모와 태그 조건으로 거래를 검색합니다.
 
 ```zsh
 python -m budget_app search \
-  -from 2026-09-01 \
-  -to 2026-09-30 \
-  -category food \
-  -type expense \
-  -q 점심 \
-  -tag meal
+  --from 2026-09-01 \
+  --to 2026-09-30 \
+  --category food \
+  --type expense \
+  --q 점심 \
+  --tag meal
 ```
 
 월별 합계와 카테고리 지출 TOP N을 조회합니다.
 
 ```zsh
-python -m budget_app summary -month 2026-09 -top 3
+python -m budget_app summary --month 2026-09 --top 3
 ```
 
 월 예산을 설정한 뒤 `summary`에서 사용률과 초과 여부를 확인합니다.
 
 ```zsh
-python -m budget_app budget set -month 2026-09 -amount 500000
-python -m budget_app summary -month 2026-09
+python -m budget_app budget set --month 2026-09 --amount 500000
+python -m budget_app summary --month 2026-09
 ```
 
 카테고리를 추가·조회·삭제합니다.
@@ -107,26 +107,26 @@ python -m budget_app category remove
 
 ```zsh
 python -m budget_app update \
-  -id TX-000001 \
-  -amount 15000 \
-  -memo "저녁"
+  --id TX-000001 \
+  --amount 15000 \
+  --memo "저녁"
 ```
 
 ID로 거래를 삭제합니다.
 
 ```zsh
-python -m budget_app delete -id TX-000001
+python -m budget_app delete --id TX-000001
 ```
 
 CSV 거래를 가져오거나 월·날짜 범위의 거래를 내보냅니다.
 
 ```zsh
-python -m budget_app import -from import.csv
-python -m budget_app export -out september.csv -month 2026-09
+python -m budget_app import --from import.csv
+python -m budget_app export --out september.csv --month 2026-09
 python -m budget_app export \
-  -out range.csv \
-  -from 2026-09-01 \
-  -to 2026-09-15
+  --out range.csv \
+  --from 2026-09-01 \
+  --to 2026-09-15
 ```
 
 ## import/export CSV 스키마

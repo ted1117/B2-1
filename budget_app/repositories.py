@@ -2,9 +2,20 @@ import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import Any
 
 from budget_app.errors import DataFileError
 from budget_app.models import Budget, Transaction
+
+
+def _append_json_line(path: Path, data: dict[str, Any]) -> None:
+    line = (json.dumps(data, ensure_ascii=False) + "\n").encode("utf-8")
+    with path.open("ab+") as file:
+        if file.tell() > 0:
+            file.seek(-1, 2)
+            if file.read(1) != b"\n":
+                line = b"\n" + line
+        file.write(line)
 
 
 class TransactionRepository:
@@ -16,8 +27,7 @@ class TransactionRepository:
         return self._path
 
     def add(self, transaction: Transaction) -> None:
-        with self.path.open("a", encoding="utf-8") as file:
-            file.write(json.dumps(transaction.to_dict(), ensure_ascii=False) + "\n")
+        _append_json_line(self.path, transaction.to_dict())
 
     def iter_all(self) -> Iterator[Transaction]:
         if not self.path.exists():
@@ -201,8 +211,7 @@ class CategoryRepository:
         return self._path
 
     def add(self, category: str) -> None:
-        with self.path.open("a", encoding="utf-8") as file:
-            file.write(json.dumps({"name": category}, ensure_ascii=False) + "\n")
+        _append_json_line(self.path, {"name": category})
 
     def iter_all(self) -> Iterator[str]:
         if not self.path.exists():

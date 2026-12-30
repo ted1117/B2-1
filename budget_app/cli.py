@@ -2,6 +2,7 @@ import argparse
 import sys
 from calendar import monthrange
 from datetime import date
+from fractions import Fraction
 from pathlib import Path
 
 from budget_app.csv_io import TransactionCsvService
@@ -34,20 +35,20 @@ class BudgetArgumentParser(argparse.ArgumentParser):
     def __init__(self, *args: object, **kwargs: object) -> None:
         kwargs["add_help"] = False
         super().__init__(*args, **kwargs)
-        self.add_argument("-help", action="help", help="사용 방법을 출력한다.")
+        self.add_argument("--help", action="help", help="사용 방법을 출력한다.")
 
     def error(self, message: str) -> None:
         self.print_usage(sys.stderr)
         self.exit(
             2,
-            f"[인자 오류] {message}\n[힌트] -help로 사용 방법을 확인해 주세요.\n",
+            f"[인자 오류] {message}\n[힌트] --help로 사용 방법을 확인해 주세요.\n",
         )
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = BudgetArgumentParser(prog="budget_app")
     parser.add_argument(
-        "-data-dir",
+        "--data-dir",
         type=Path,
         default=DEFAULT_DATA_DIRECTORY,
         help="JSONL 데이터 폴더 (기본값: ./data)",
@@ -57,19 +58,19 @@ def _build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("add", help="거래를 추가한다.")
 
     list_parser = subparsers.add_parser("list", help="거래 목록을 조회한다.")
-    list_parser.add_argument("-limit", type=int, default=20, help="조회할 거래 개수")
+    list_parser.add_argument("--limit", type=int, default=20, help="조회할 거래 개수")
 
     update_parser = subparsers.add_parser("update", help="거래를 수정한다.")
-    update_parser.add_argument("-id", required=True, help="수정할 거래 ID")
-    update_parser.add_argument("-type", dest="transaction_type")
-    update_parser.add_argument("-date", dest="transaction_date")
-    update_parser.add_argument("-amount")
-    update_parser.add_argument("-category")
-    update_parser.add_argument("-memo")
-    update_parser.add_argument("-tags", help="쉼표로 구분한 태그")
+    update_parser.add_argument("--id", required=True, help="수정할 거래 ID")
+    update_parser.add_argument("--type", dest="transaction_type")
+    update_parser.add_argument("--date", dest="transaction_date")
+    update_parser.add_argument("--amount")
+    update_parser.add_argument("--category")
+    update_parser.add_argument("--memo")
+    update_parser.add_argument("--tags", help="쉼표로 구분한 태그")
 
     delete_parser = subparsers.add_parser("delete", help="거래를 삭제한다.")
-    delete_parser.add_argument("-id", required=True, help="삭제할 거래 ID")
+    delete_parser.add_argument("--id", required=True, help="삭제할 거래 ID")
 
     category_parser = subparsers.add_parser("category", help="카테고리를 관리한다.")
     category_subparsers = category_parser.add_subparsers(
@@ -80,35 +81,35 @@ def _build_parser() -> argparse.ArgumentParser:
     category_subparsers.add_parser("remove", help="카테고리를 삭제한다.")
 
     search_parser = subparsers.add_parser("search", help="거래를 검색한다.")
-    search_parser.add_argument("-from", dest="from_date")
-    search_parser.add_argument("-to", dest="to_date")
-    search_parser.add_argument("-category")
-    search_parser.add_argument("-type", dest="transaction_type")
-    search_parser.add_argument("-q", dest="query")
-    search_parser.add_argument("-tag")
+    search_parser.add_argument("--from", dest="from_date")
+    search_parser.add_argument("--to", dest="to_date")
+    search_parser.add_argument("--category")
+    search_parser.add_argument("--type", dest="transaction_type")
+    search_parser.add_argument("--q", dest="query")
+    search_parser.add_argument("--tag")
 
     import_parser = subparsers.add_parser("import", help="CSV 거래를 가져온다.")
     import_parser.add_argument(
-        "-from", dest="source", type=Path, required=True, help="입력 CSV 경로"
+        "--from", dest="source", type=Path, required=True, help="입력 CSV 경로"
     )
 
     export_parser = subparsers.add_parser("export", help="거래를 CSV로 내보낸다.")
-    export_parser.add_argument("-out", type=Path, required=True, help="출력 CSV 경로")
-    export_parser.add_argument("-month", help="조회 월 (YYYY-MM)")
-    export_parser.add_argument("-from", dest="from_date", help="시작일")
-    export_parser.add_argument("-to", dest="to_date", help="종료일")
+    export_parser.add_argument("--out", type=Path, required=True, help="출력 CSV 경로")
+    export_parser.add_argument("--month", help="조회 월 (YYYY-MM)")
+    export_parser.add_argument("--from", dest="from_date", help="시작일")
+    export_parser.add_argument("--to", dest="to_date", help="종료일")
 
     summary_parser = subparsers.add_parser("summary", help="월별 요약을 조회한다.")
-    summary_parser.add_argument("-month", required=True, help="조회 월 (YYYY-MM)")
-    summary_parser.add_argument("-top", default="3", help="지출 카테고리 개수")
+    summary_parser.add_argument("--month", required=True, help="조회 월 (YYYY-MM)")
+    summary_parser.add_argument("--top", default="3", help="지출 카테고리 개수")
 
     budget_parser = subparsers.add_parser("budget", help="월 예산을 관리한다.")
     budget_subparsers = budget_parser.add_subparsers(
         dest="budget_command", required=True
     )
     budget_set_parser = budget_subparsers.add_parser("set", help="월 예산을 설정한다.")
-    budget_set_parser.add_argument("-month", required=True)
-    budget_set_parser.add_argument("-amount", required=True)
+    budget_set_parser.add_argument("--month", required=True)
+    budget_set_parser.add_argument("--amount", required=True)
 
     return parser
 
@@ -294,9 +295,9 @@ def _search_transactions(service: TransactionService, args: argparse.Namespace) 
 def _export_date_range(args: argparse.Namespace) -> tuple[date, date]:
     has_range_value = args.from_date is not None or args.to_date is not None
     if args.month is not None and has_range_value:
-        raise ValueError("-month와 -from/-to는 함께 사용할 수 없습니다.")
+        raise ValueError("--month와 --from/--to는 함께 사용할 수 없습니다.")
     if args.month is None and not has_range_value:
-        raise ValueError("-month 또는 -from과 -to를 지정해 주세요.")
+        raise ValueError("--month 또는 --from과 --to를 지정해 주세요.")
     if args.month is not None:
         month = parse_month(args.month)
         year, month_number = map(int, month.split("-"))
@@ -305,7 +306,7 @@ def _export_date_range(args: argparse.Namespace) -> tuple[date, date]:
             date(year, month_number, monthrange(year, month_number)[1]),
         )
     if args.from_date is None or args.to_date is None:
-        raise ValueError("날짜 범위는 -from과 -to를 모두 지정해야 합니다.")
+        raise ValueError("날짜 범위는 --from과 --to를 모두 지정해야 합니다.")
 
     from_date = parse_date(args.from_date)
     to_date = parse_date(args.to_date)
@@ -322,7 +323,7 @@ def _print_summary(summary: MonthlySummary, top: int, budget: Budget | None) -> 
     print(f"총 지출: {summary.total_expense}원")
     print(f"잔액: {summary.balance}원")
     if budget is not None:
-        usage = summary.total_expense / budget.amount * 100
+        usage = Fraction(summary.total_expense * 100, budget.amount)
         print(f"예산: {budget.amount}원 (사용률 {usage:.1f}%)")
         if summary.total_expense > budget.amount:
             print("[경고] 예산 초과")
@@ -346,7 +347,7 @@ def _execute_command(args: argparse.Namespace) -> int:
     _initialize_data_files(data_directory)
 
     if args.command == "list" and args.limit < 1:
-        raise ValueError("-limit는 1 이상의 정수여야 합니다.")
+        raise ValueError("--limit는 1 이상의 정수여야 합니다.")
 
     repository = TransactionRepository(data_directory / "transactions.jsonl")
     category_repository = CategoryRepository(data_directory / "categories.jsonl")

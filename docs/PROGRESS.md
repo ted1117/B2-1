@@ -17,12 +17,14 @@
 - 대화형 거래 추가, 최근 등록순 목록, 선택 필드 수정, ID 기반 삭제
 - 날짜·타입·금액·등록 카테고리 검증과 순차 ID 발급
 - JSONL 추가 및 수정·삭제 원자적 교체
+- 파일 끝 줄바꿈이 없어도 새 줄에 추가해 기존 데이터 보호
 
 ### PRD-002 공통 CLI
 
-- 단일 하이픈 옵션, `-help`, `-data-dir`, 목록 기본 20건
+- `--` 옵션 표기, `--help`, `--data-dir`, 목록 기본 20건
 - 거래·카테고리·예산 JSONL 3개 초기화
 - 공통 오류 처리 데코레이터, 원인·힌트, 비정상 종료 코드
+- 처리 범위를 넘는 숫자도 스택트레이스 없이 안내
 
 ### PRD-003 카테고리 관리
 
@@ -53,7 +55,7 @@
 
 ## 최종 검증
 
-- `uv run python -m unittest discover -v`: 85개 통과
+- `uv run python -m unittest discover -v`: 89개 통과
 - `uv run ruff format .`: 통과
 - `uv run ruff check .`: 통과
 - `git diff --check`: 통과
